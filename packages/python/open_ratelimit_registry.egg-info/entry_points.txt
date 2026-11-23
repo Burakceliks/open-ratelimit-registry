@@ -1,2 +1,0 @@
-[console_scripts]
-open-ratelimit = open_ratelimit_registry.cli:main
