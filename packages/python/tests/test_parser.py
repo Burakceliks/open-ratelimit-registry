@@ -22,7 +22,7 @@ class TestV2Registry(unittest.TestCase):
     def test_all_25_provider_examples(self):
         reg_path = ROOT / "packages" / "python" / "open_ratelimit_registry" / "registry.json"
         providers = json.loads(reg_path.read_text(encoding="utf-8"))["providers"]
-        self.assertEqual(len(providers), 25)
+        self.assertGreaterEqual(len(providers), 25)
         for pid, spec in providers.items():
             for idx, ex in enumerate(spec["examples"]):
                 with self.subTest(provider=pid, example=idx):

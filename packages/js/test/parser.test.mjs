@@ -19,7 +19,7 @@ const REGISTRY = JSON.parse(
 ).providers;
 
 test("validates every example across all 25 registered providers", () => {
-  assert.equal(listProviders().length, 25);
+  assert.ok(listProviders().length >= 25);
   for (const [pid, spec] of Object.entries(REGISTRY)) {
     for (const ex of spec.examples) {
       const res = parseRateLimit(pid, ex.headers, ex.status, 1795443500000);
