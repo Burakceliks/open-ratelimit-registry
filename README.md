@@ -1,29 +1,41 @@
 # Open RateLimit Registry
 
-[![Validate & Test Registry](https://github.com/Burakceliks/open-ratelimit-registry/actions/workflows/ci.yml/badge.svg)](https://github.com/Burakceliks/open-ratelimit-registry/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-0F766E.svg)](LICENSE)
-[![Zero Dependencies](https://img.shields.io/badge/dependencies-0-1D4ED8.svg)](#quick-start)
+[Validate \& Test Registry](https://www.google.com/search?q=https://github.com/Burakceliks/open-ratelimit-registry/actions/workflows/ci.yml)
+[PyPI version](https://www.google.com/search?q=https://pypi.org/project/open-ratelimit-registry/)
+[npm version](https://www.google.com/search?q=https://www.npmjs.com/package/open-ratelimit-registry)
+[License: MIT](https://www.google.com/search?q=LICENSE)
+[](#installation)
 
-A production-ready, community-maintained YAML registry of HTTP API rate-limit headers, reset formats, and `429` retry rules — paired with zero-dependency **JavaScript/TypeScript** and **Python** libraries, a **proactive rate-limit tracker**, and a **`curl`-pipeable CLI**.
+A production-ready, community-maintained YAML registry of HTTP API rate-limit headers, reset formats, and `429` retry rules — paired with zero-dependency **Python** and **JavaScript/TypeScript** packages, a **proactive rate-limit tracker**, and a **`curl`-pipeable CLI**.
 
 Stop hardcoding `anthropic-ratelimit-*` (RFC 3339), GitHub's `403` vs `429` quirks, Linear's epoch milliseconds, OpenAI's `6m0s` duration strings, Shopify's `10/40` ratio header, RFC 9110 HTTP-date `Retry-After`, and IETF `RateLimit` structured fields in every project.
 
 ## Highlights (v2.0.0)
-- **25 verified API providers** with official documentation links and automated schema + example tests
+- **25 verified API providers** with official documentation links and automated JSON Schema + example tests
 - **Cross-language parity:** Python and JS/TypeScript parsers are CI-tested to return identical results on every provider
 - **Proactive throttling (`RateLimitTracker`):** Slow down workers *before* hitting `429` bans
 - **RFC 9110 `Retry-After` HTTP-date & full-jitter exponential backoff** built in
 - **Instant CLI:** Pipe `curl -si` output straight into `open-ratelimit inspect`
 
+## Installation
+
+```bash
+# Python (PyPI)
+pip install open-ratelimit-registry
+
+# JavaScript / TypeScript (npm)
+npm install open-ratelimit-registry
+```
+
 ## Quick Start
 
 ### CLI (`curl` pipe)
 ```bash
-# Python CLI
-curl -si https://api.github.com/zen | python3 -m open_ratelimit_registry inspect
+# After installing via pip or npm
+curl -si https://api.github.com/zen | open-ratelimit inspect
 
-# Node.js CLI
-curl -si https://api.github.com/zen | node packages/js/bin/cli.mjs inspect --json
+# JSON output for scripts
+curl -si https://api.github.com/zen | open-ratelimit inspect --json
 ```
 
 ### Python (zero runtime dependencies)
@@ -60,7 +72,7 @@ tracker.update("resend", response.headers, response.status);
 
 ## Supported Providers
 
-<!-- PROVIDERS:START -->
+&lt;!-- PROVIDERS:START --&gt;
 Currently tracking **25 API providers**:
 
 | Provider | ID | Format | Reset Format | Retry Strategy | Docs |
@@ -86,11 +98,11 @@ Currently tracking **25 API providers**:
 | Spotify Web API | `spotify` | `retry-after only` | `retry-after` | `honor_retry_after` | [Docs](https://developer.spotify.com/documentation/web-api/concepts/rate-limits) |
 | Stripe API | `stripe` | `retry-after only` | `retry-after` | `exponential_backoff_jitter` | [Docs](https://docs.stripe.com/rate-limits) |
 | Supabase Management API | `supabase` | `retry-after only` | `retry-after` | `honor_retry_after` | [Docs](https://supabase.com/docs/reference/api/introduction) |
-| Twilio REST API | `twilio` | `retry-after only` | `retry-after` | `honor_retry_after` | [Docs](https://www.twilio.com/docs/usage/api-limits) |
+| Twilio REST API | `twilio` | `retry-after only` | `retry-after` | `honor_retry_after` | [Docs](https://www.google.com/search?q=https://www.twilio.com/docs/usage/api-limits) |
 | Vercel REST API | `vercel` | `triplet` | `epoch_seconds` | `honor_retry_after` | [Docs](https://vercel.com/docs/rest-api) |
 | X (Twitter) API v2 | `x-api` | `triplet` | `epoch_seconds` | `wait_until_reset` | [Docs](https://opentweet.io/answers/x-api-rate-limit-429) |
 | Zendesk Support API | `zendesk` | `triplet` | `retry-after` | `honor_retry_after` | [Docs](https://developer.zendesk.com/api-reference/introduction/rate-limits/) |
-<!-- PROVIDERS:END -->
+&lt;!-- PROVIDERS:END --&gt;
 
 ## Contributing (5-Minute PR)
 Missing an API you integrate with? Read [CONTRIBUTING.md](CONTRIBUTING.md) and open a PR with a single `providers/<name>.yaml` file — GitHub Actions validates your schema, checks Python/JS parity, updates the provider table, and runs the full test suite automatically.
