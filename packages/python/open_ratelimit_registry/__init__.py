@@ -11,7 +11,7 @@ from .parser import (
     request_with_rate_limit,
 )
 
-__version__ = "2.0.0"
+__version__ = "3.0.0"
 
 __all__ = [
     "RateLimitBucketState",

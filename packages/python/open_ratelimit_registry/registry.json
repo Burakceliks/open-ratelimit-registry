@@ -1,5 +1,5 @@
 {
-  "version": "2.0.0",
+  "version": "3.0.0",
   "providers": {
     "airtable": {
       "id": "airtable",
@@ -161,6 +161,136 @@
             "is_limited": true,
             "limit": null,
             "remaining": null,
+            "retry_after_ms": 30000
+          }
+        }
+      ]
+    },
+    "cohere": {
+      "id": "cohere",
+      "name": "Cohere API",
+      "category": "ai",
+      "source_url": "https://docs.cohere.com/docs/going-live",
+      "last_verified": "2026-11-24",
+      "detect_headers": [
+        "x-endpoint-monthly-call-limit",
+        "x-trial-endpoint-call-limit"
+      ],
+      "buckets": [
+        {
+          "name": "trial_minute",
+          "unit": "requests",
+          "format": "triplet",
+          "limit_header": "x-trial-endpoint-call-limit",
+          "remaining_header": "x-trial-endpoint-call-remaining",
+          "reset_format": "none"
+        },
+        {
+          "name": "monthly_calls",
+          "unit": "requests",
+          "format": "triplet",
+          "limit_header": "x-endpoint-monthly-call-limit",
+          "remaining_header": "x-endpoint-monthly-call-remaining",
+          "reset_format": "none"
+        }
+      ],
+      "retry": {
+        "status_codes": [
+          429
+        ],
+        "retry_after_header": "retry-after",
+        "retry_after_format": "seconds",
+        "strategy": "exponential_backoff_jitter",
+        "default_backoff_ms": 3000,
+        "notes": "Cohere emits x-trial-endpoint-call-* on trial keys and x-endpoint-monthly-call-* on production keys."
+      },
+      "examples": [
+        {
+          "description": "Cohere trial key response",
+          "status": 200,
+          "headers": {
+            "x-trial-endpoint-call-limit": "40",
+            "x-trial-endpoint-call-remaining": "38"
+          },
+          "expected": {
+            "is_limited": false,
+            "limit": 40,
+            "remaining": 38,
+            "retry_after_ms": null
+          }
+        },
+        {
+          "description": "Cohere 429 rate limited response",
+          "status": 429,
+          "headers": {
+            "x-trial-endpoint-call-limit": "40",
+            "x-trial-endpoint-call-remaining": "0"
+          },
+          "expected": {
+            "is_limited": true,
+            "limit": 40,
+            "remaining": 0,
+            "retry_after_ms": 3000
+          }
+        }
+      ]
+    },
+    "digitalocean": {
+      "id": "digitalocean",
+      "name": "DigitalOcean REST API",
+      "category": "cloud",
+      "source_url": "https://docs.digitalocean.com/reference/api/api-reference/",
+      "last_verified": "2026-11-24",
+      "detect_headers": [],
+      "buckets": [
+        {
+          "name": "hourly",
+          "unit": "requests",
+          "format": "triplet",
+          "limit_header": "ratelimit-limit",
+          "remaining_header": "ratelimit-remaining",
+          "reset_header": "ratelimit-reset",
+          "reset_format": "epoch_seconds"
+        }
+      ],
+      "retry": {
+        "status_codes": [
+          429
+        ],
+        "retry_after_header": "retry-after",
+        "retry_after_format": "seconds",
+        "strategy": "wait_until_reset",
+        "default_backoff_ms": 5000,
+        "notes": "DigitalOcean enforces 5,000 requests/hour per OAuth token using epoch_seconds in RateLimit-Reset."
+      },
+      "examples": [
+        {
+          "description": "DigitalOcean droplet list response",
+          "status": 200,
+          "headers": {
+            "ratelimit-limit": "5000",
+            "ratelimit-remaining": "4980",
+            "ratelimit-reset": "1795443590"
+          },
+          "expected": {
+            "is_limited": false,
+            "limit": 5000,
+            "remaining": 4980,
+            "retry_after_ms": null
+          }
+        },
+        {
+          "description": "DigitalOcean 429 rate limit waits until epoch reset",
+          "status": 429,
+          "headers": {
+            "ratelimit-limit": "5000",
+            "ratelimit-remaining": "0",
+            "ratelimit-reset": "1795443530"
+          },
+          "expected": {
+            "is_limited": true,
+            "limit": 5000,
+            "remaining": 0,
             "retry_after_ms": 30000
           }
         }
@@ -419,6 +549,87 @@
         }
       ]
     },
+    "groq": {
+      "id": "groq",
+      "name": "Groq Cloud LPU API",
+      "category": "ai",
+      "source_url": "https://console.groq.com/docs/rate-limits",
+      "last_verified": "2026-11-24",
+      "detect_headers": [
+        "x-groq-id"
+      ],
+      "buckets": [
+        {
+          "name": "requests",
+          "unit": "requests",
+          "format": "triplet",
+          "limit_header": "x-ratelimit-limit-requests",
+          "remaining_header": "x-ratelimit-remaining-requests",
+          "reset_header": "x-ratelimit-reset-requests",
+          "reset_format": "duration_string"
+        },
+        {
+          "name": "tokens",
+          "unit": "tokens",
+          "format": "triplet",
+          "limit_header": "x-ratelimit-limit-tokens",
+          "remaining_header": "x-ratelimit-remaining-tokens",
+          "reset_header": "x-ratelimit-reset-tokens",
+          "reset_format": "duration_string"
+        }
+      ],
+      "retry": {
+        "status_codes": [
+          429
+        ],
+        "retry_after_header": "retry-after",
+        "retry_after_format": "seconds",
+        "strategy": "honor_retry_after",
+        "default_backoff_ms": 2000,
+        "notes": "Groq uses duration strings (e.g. 2m59.56s, 7.66s) for request/token resets and integer seconds in retry-after on 429."
+      },
+      "examples": [
+        {
+          "description": "Healthy Groq inference response with RPD and TPM headers",
+          "status": 200,
+          "headers": {
+            "x-groq-id": "req_01jc9z8x7w6v5u4t3s2r1q",
+            "x-ratelimit-limit-requests": "14400",
+            "x-ratelimit-remaining-requests": "14397",
+            "x-ratelimit-reset-requests": "18s",
+            "x-ratelimit-limit-tokens": "18000",
+            "x-ratelimit-remaining-tokens": "17450",
+            "x-ratelimit-reset-tokens": "1.5s"
+          },
+          "expected": {
+            "is_limited": false,
+            "limit": 14400,
+            "remaining": 14397,
+            "retry_after_ms": null
+          }
+        },
+        {
+          "description": "Groq 429 token rate limit exceeded",
+          "status": 429,
+          "headers": {
+            "x-groq-id": "req_01jc9z8x7w6v5u4t3s2r1z",
+            "retry-after": "8",
+            "x-ratelimit-limit-requests": "14400",
+            "x-ratelimit-remaining-requests": "14200",
+            "x-ratelimit-reset-requests": "6s",
+            "x-ratelimit-limit-tokens": "18000",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "8s"
+          },
+          "expected": {
+            "is_limited": true,
+            "limit": 14400,
+            "remaining": 14200,
+            "retry_after_ms": 8000
+          }
+        }
+      ]
+    },
     "hubspot": {
       "id": "hubspot",
       "name": "HubSpot API",
@@ -578,6 +789,80 @@
             "limit": 1500,
             "remaining": 1492,
             "retry_after_ms": null
+          }
+        }
+      ]
+    },
+    "mistral": {
+      "id": "mistral",
+      "name": "Mistral AI API",
+      "category": "ai",
+      "source_url": "https://docs.mistral.ai/deployment/ai-studio/tier",
+      "last_verified": "2026-11-24",
+      "detect_headers": [
+        "x-kong-ratelimit-remaining-minute",
+        "ratelimitbysize-remaining"
+      ],
+      "buckets": [
+        {
+          "name": "tokens_by_size",
+          "unit": "tokens",
+          "format": "triplet",
+          "limit_header": "ratelimitbysize-limit",
+          "remaining_header": "ratelimitbysize-remaining",
+          "reset_header": "ratelimitbysize-reset",
+          "reset_format": "delta_seconds"
+        },
+        {
+          "name": "requests_minute",
+          "unit": "requests",
+          "format": "triplet",
+          "limit_header": "x-kong-ratelimit-limit-minute",
+          "remaining_header": "x-kong-ratelimit-remaining-minute",
+          "reset_format": "none"
+        }
+      ],
+      "retry": {
+        "status_codes": [
+          429
+        ],
+        "retry_after_header": "retry-after",
+        "retry_after_format": "seconds",
+        "strategy": "wait_until_reset",
+        "default_backoff_ms": 2000,
+        "notes": "Mistral API gateway emits ratelimitbysize-* (delta seconds) and x-kong-ratelimit-*-minute headers."
+      },
+      "examples": [
+        {
+          "description": "Mistral chat completion response with token and Kong headers",
+          "status": 200,
+          "headers": {
+            "ratelimitbysize-limit": "2000000",
+            "ratelimitbysize-remaining": "1998500",
+            "ratelimitbysize-reset": "42",
+            "x-kong-ratelimit-limit-minute": "360",
+            "x-kong-ratelimit-remaining-minute": "359"
+          },
+          "expected": {
+            "is_limited": false,
+            "limit": 2000000,
+            "remaining": 1998500,
+            "retry_after_ms": null
+          }
+        },
+        {
+          "description": "Mistral 429 throttled without retry-after waits until reset",
+          "status": 429,
+          "headers": {
+            "ratelimitbysize-limit": "2000000",
+            "ratelimitbysize-remaining": "0",
+            "ratelimitbysize-reset": "15"
+          },
+          "expected": {
+            "is_limited": true,
+            "limit": 2000000,
+            "remaining": 0,
+            "retry_after_ms": 15000
           }
         }
       ]

@@ -1,0 +1,54 @@
+id: mistral
+name: Mistral AI API
+category: ai
+source_url: https://docs.mistral.ai/deployment/ai-studio/tier
+last_verified: "2026-11-24"
+detect_headers:
+  - x-kong-ratelimit-remaining-minute
+  - ratelimitbysize-remaining
+buckets:
+  - name: tokens_by_size
+    unit: tokens
+    format: triplet
+    limit_header: ratelimitbysize-limit
+    remaining_header: ratelimitbysize-remaining
+    reset_header: ratelimitbysize-reset
+    reset_format: delta_seconds
+  - name: requests_minute
+    unit: requests
+    format: triplet
+    limit_header: x-kong-ratelimit-limit-minute
+    remaining_header: x-kong-ratelimit-remaining-minute
+    reset_format: none
+retry:
+  status_codes: [429]
+  retry_after_header: retry-after
+  retry_after_format: seconds
+  strategy: wait_until_reset
+  default_backoff_ms: 2000
+  notes: "Mistral API gateway emits ratelimitbysize-* (delta seconds) and x-kong-ratelimit-*-minute headers."
+examples:
+  - description: "Mistral chat completion response with token and Kong headers"
+    status: 200
+    headers:
+      ratelimitbysize-limit: "2000000"
+      ratelimitbysize-remaining: "1998500"
+      ratelimitbysize-reset: "42"
+      x-kong-ratelimit-limit-minute: "360"
+      x-kong-ratelimit-remaining-minute: "359"
+    expected:
+      is_limited: false
+      limit: 2000000
+      remaining: 1998500
+      retry_after_ms: null
+  - description: "Mistral 429 throttled without retry-after waits until reset"
+    status: 429
+    headers:
+      ratelimitbysize-limit: "2000000"
+      ratelimitbysize-remaining: "0"
+      ratelimitbysize-reset: "15"
+    expected:
+      is_limited: true
+      limit: 2000000
+      remaining: 0
+      retry_after_ms: 15000

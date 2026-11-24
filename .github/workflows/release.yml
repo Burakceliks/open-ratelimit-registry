@@ -16,11 +16,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
-      - run: pip install pyyaml build
+      - uses: dart-lang/setup-dart@v1
+      - run: |
+          sudo apt-get update && sudo apt-get install -y lua5.4
+          pip install pyyaml jsonschema build
       - run: python3 scripts/build_registry.py && git diff --exit-code packages/ README.md
-      - run: python3 -m unittest discover -s packages/python/tests -v
-      - run: node --test packages/js/test/parser.test.mjs
-      - run: python3 scripts/verify_parity.py
+      - run: python3 scripts/verify_parity.py --require-all
       - name: Build Python sdist and wheel
         working-directory: packages/python
         run: python3 -m build

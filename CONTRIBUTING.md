@@ -1,6 +1,6 @@
 # Contributing to Open RateLimit Registry
 
-Adding a new API provider takes about 5 minutes and requires **only 1 YAML file**.
+Adding a new API provider takes about 5 minutes and requires **only 1 YAML file** — `scripts/build_registry.py` automatically regenerates the embedded data for all **12 language SDKs**!
 
 ## Step-by-Step
 
@@ -12,7 +12,7 @@ Adding a new API provider takes about 5 minutes and requires **only 1 YAML file*
    - `detect_headers`: only vendor-specific headers unique to this API (leave `[]` if headers are generic)
    - `buckets` & `retry`: exact header names, `reset_format`, and `status_codes`
    - `examples`: at least 1 realistic example header map + `expected` output
-3. Validate schema, rebuild bundles + README table, and run all tests:
+3. Validate schema, rebuild all 12 SDK bundles + `README.md` table, and run parity checks:
    ```bash
    pip install pyyaml jsonschema
    python3 scripts/build_registry.py
@@ -20,4 +20,4 @@ Adding a new API provider takes about 5 minutes and requires **only 1 YAML file*
    node --test packages/js/test/parser.test.mjs
    python3 scripts/verify_parity.py
    ```
-4. Open a Pull Request!
+4. Open a Pull Request — GitHub Actions compiles and tests all **12 language SDKs** automatically!

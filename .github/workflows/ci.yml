@@ -1,4 +1,4 @@
-name: Validate & Test Registry
+name: Validate & Test Registry (12 Languages)
 
 on:
   push:
@@ -10,26 +10,85 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
-      - name: Install PyYAML
-        run: pip install pyyaml jsonschema
+
+      - uses: dart-lang/setup-dart@v1
+
+      - name: Install Lua 5.4 and Python schema tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y lua5.4
+          if ! command -v php >/dev/null 2>&1; then sudo apt-get install -y php-cli; fi
+          if ! command -v kotlinc >/dev/null 2>&1; then sudo snap install kotlin --classic; fi
+          pip install pyyaml jsonschema
+
       - name: Validate provider YAMLs
         run: python3 scripts/validate_providers.py
-      - name: Check registry.json and README.md are up to date
+
+      - name: Check generated SDK bundles and README.md are up to date
         run: |
           python3 scripts/build_registry.py
           git diff --exit-code packages/ README.md
-      - name: Run Python unit tests
+
+      - name: Test Python SDK
         run: python3 -m unittest discover -s packages/python/tests -v
-      - name: Run JS unit tests
+
+      - name: Test JavaScript / TypeScript SDK
         run: node --test packages/js/test/parser.test.mjs
-      - name: Verify cross-language Python/JS parity
-        run: python3 scripts/verify_parity.py
+
+      - name: Test Go SDK
+        working-directory: packages/go
+        run: go test -v ./...
+
+      - name: Test Rust SDK
+        working-directory: packages/rust
+        run: cargo test
+
+      - name: Test C# / .NET SDK
+        run: dotnet run --project packages/dotnet/OpenRateLimitRegistry.Cli -- --test
+
+      - name: Test Java SDK
+        run: |
+          mkdir -p /tmp/orlr_java
+          javac --release 17 -encoding UTF-8 -d /tmp/orlr_java $(find packages/java/src -name "*.java")
+          java -cp /tmp/orlr_java dev.ratelimit.registry.ParityAndTestRunner --test
+
+      - name: Test Kotlin SDK
+        run: |
+          kotlinc $(find packages/kotlin/src -name "*.kt") -include-runtime -d /tmp/orlr_kt.jar
+          java -jar /tmp/orlr_kt.jar --test
+
+      - name: Test PHP SDK
+        run: php packages/php/tests/run.php --test
+
+      - name: Test Ruby SDK
+        run: ruby packages/ruby/test/run_tests.rb --test
+
+      - name: Test Dart SDK
+        working-directory: packages/dart
+        run: |
+          dart pub get
+          dart run bin/runner.dart --test
+
+      - name: Test C++17 Header-Only SDK
+        run: |
+          g++ -std=c++17 -O2 -Wall -Wextra -Ipackages/cpp/include packages/cpp/tests/runner.cpp -o /tmp/orlr_cpp
+          /tmp/orlr_cpp --test
+
+      - name: Test Lua SDK
+        run: |
+          LUA_PATH="packages/lua/?.lua;packages/lua/?/init.lua;;" lua5.4 packages/lua/spec/runner.lua --test
+
+      - name: Verify 12-language cross-SDK parity
+        run: python3 scripts/verify_parity.py --require-all
+
       - name: Smoke-test Python and JS CLIs
         run: |
           printf "HTTP/2 429\r\nretry-after: 5\r\ncf-ray: test-IST\r\n\r\n" | PYTHONPATH=packages/python python3 -m open_ratelimit_registry inspect --json

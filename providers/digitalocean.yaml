@@ -1,0 +1,44 @@
+id: digitalocean
+name: DigitalOcean REST API
+category: cloud
+source_url: https://docs.digitalocean.com/reference/api/api-reference/
+last_verified: "2026-11-24"
+detect_headers: []
+buckets:
+  - name: hourly
+    unit: requests
+    format: triplet
+    limit_header: ratelimit-limit
+    remaining_header: ratelimit-remaining
+    reset_header: ratelimit-reset
+    reset_format: epoch_seconds
+retry:
+  status_codes: [429]
+  retry_after_header: retry-after
+  retry_after_format: seconds
+  strategy: wait_until_reset
+  default_backoff_ms: 5000
+  notes: "DigitalOcean enforces 5,000 requests/hour per OAuth token using epoch_seconds in RateLimit-Reset."
+examples:
+  - description: "DigitalOcean droplet list response"
+    status: 200
+    headers:
+      ratelimit-limit: "5000"
+      ratelimit-remaining: "4980"
+      ratelimit-reset: "1795443590"
+    expected:
+      is_limited: false
+      limit: 5000
+      remaining: 4980
+      retry_after_ms: null
+  - description: "DigitalOcean 429 rate limit waits until epoch reset"
+    status: 429
+    headers:
+      ratelimit-limit: "5000"
+      ratelimit-remaining: "0"
+      ratelimit-reset: "1795443530"
+    expected:
+      is_limited: true
+      limit: 5000
+      remaining: 0
+      retry_after_ms: 30000

@@ -4,3 +4,15 @@
 dist/
 build/
 node_modules/
+target/
+bin/
+obj/
+*.class
+*.jar
+*.exe
+*.out
+.dart_tool/
+packages/dart/pubspec.lock
+packages/rust/Cargo.lock
+packages/php/vendor/
+packages/go/go.sum

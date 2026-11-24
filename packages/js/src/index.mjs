@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REGISTRY = JSON.parse(fs.readFileSync(path.join(__dirname, "registry.json"), "utf8")).providers;
 
-export const VERSION = "2.0.0";
+export const VERSION = "3.0.0";
 
 function normalizeHeaders(headers) {
   const out = {};

@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Version>3.0.0</Version>
+    <PackageId>OpenRateLimitRegistry</PackageId>
+    <Description>Zero-dependency HTTP API rate-limit header parser and proactive tracker across 30+ providers.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="registry.json" LogicalName="OpenRateLimitRegistry.registry.json" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,7 @@
+name: open_ratelimit_registry
+description: Zero-dependency HTTP rate-limit header parser, provider detector, and proactive tracker for 30+ APIs.
+version: 3.0.0
+homepage: https://github.com/Burakceliks/open-ratelimit-registry
+
+environment:
+  sdk: ">=3.0.0 <4.0.0"

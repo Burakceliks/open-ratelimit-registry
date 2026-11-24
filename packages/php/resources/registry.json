@@ -1,0 +1,1531 @@
+{
+  "version": "3.0.0",
+  "providers": {
+    "airtable": {
+      "id": "airtable",
+      "name": "Airtable Web API",
+      "category": "crm",
+      "source_url": "https://airtable.com/developers/web/api/rate-limits",
+      "last_verified": "2026-11-23",
+      "detect_headers": [],
+      "buckets": [],
+      "retry": {
+        "status_codes": [
+          429
+        ],
+        "retry_after_header": "retry-after",
+        "retry_after_format": "seconds",
+        "strategy": "exponential_backoff_jitter",
+        "default_backoff_ms": 30000,
+        "notes": "Airtable enforces 5 req/s per base and imposes a 30-second cooldown after HTTP 429."
+      },
+      "examples": [
+        {
+          "description": "Airtable bare 429 triggers 30s default cooldown",
+          "status": 429,
+          "headers": {},
+          "expected": {
+            "is_limited": true,
+            "limit": null,
+            "remaining": null,
+            "retry_after_ms": 30000
+          }
+        }
+      ]
+    },
+    "anthropic": {
+      "id": "anthropic",
+      "name": "Anthropic Claude API",
+      "category": "ai",
+      "source_url": "https://platform.claude.com/docs/en/api/rate-limits",
+      "last_verified": "2026-11-23",
+      "detect_headers": [
+        "anthropic-ratelimit-requests-remaining",
+        "anthropic-ratelimit-tokens-remaining"
+      ],
+      "buckets": [
+        {
+          "name": "requests",
+          "unit": "requests",
+          "format": "triplet",
+          "limit_header": "anthropic-ratelimit-requests-limit",
+          "remaining_header": "anthropic-ratelimit-requests-remaining",
+          "reset_header": "anthropic-ratelimit-requests-reset",
+          "reset_format": "rfc3339"
+        },
+        {
+          "name": "tokens",
+          "unit": "tokens",
+          "format": "triplet",
+          "limit_header": "anthropic-ratelimit-tokens-limit",
+          "remaining_header": "anthropic-ratelimit-tokens-remaining",
+          "reset_header": "anthropic-ratelimit-tokens-reset",
+          "reset_format": "rfc3339"
+        },
+        {
+          "name": "input_tokens",
+          "unit": "input_tokens",
+          "format": "triplet",
+          "limit_header": "anthropic-ratelimit-input-tokens-limit",
+          "remaining_header": "anthropic-ratelimit-input-tokens-remaining",
+          "reset_header": "anthropic-ratelimit-input-tokens-reset",
+          "reset_format": "rfc3339"
+        },
+        {
+          "name": "output_tokens",
+          "unit": "output_tokens",
+          "format": "triplet",
+          "limit_header": "anthropic-ratelimit-output-tokens-limit",
+          "remaining_header": "anthropic-ratelimit-output-tokens-remaining",
+          "reset_header": "anthropic-ratelimit-output-tokens-reset",
+          "reset_format": "rfc3339"
+        }
+      ],
+      "retry": {
+        "status_codes": [
+          429,
+          529
+        ],
+        "retry_after_header": "retry-after",
+        "retry_after_format": "seconds",
+        "strategy": "honor_retry_after",
+        "default_backoff_ms": 5000,
+        "notes": "Spend-cap 429 responses omit retry-after; 529 indicates overloaded_error."
+      },
+      "examples": [
+        {
+          "description": "Healthy Claude API response with RPM and ITPM headers",
+          "status": 200,
+          "headers": {
+            "anthropic-ratelimit-requests-limit": "1000",
+            "anthropic-ratelimit-requests-remaining": "998",
+            "anthropic-ratelimit-requests-reset": "2026-11-23T14:00:00Z",
+            "anthropic-ratelimit-tokens-limit": "400000",
+            "anthropic-ratelimit-tokens-remaining": "395000",
+            "anthropic-ratelimit-tokens-reset": "2026-11-23T14:00:00Z"
+          },
+          "expected": {
+            "is_limited": false,
+            "limit": 1000,
+            "remaining": 998,
+            "retry_after_ms": null
+          }
+        },
+        {
+          "description": "429 rate limited response with retry-after",
+          "status": 429,
+          "headers": {
+            "retry-after": "12",
+            "anthropic-ratelimit-requests-limit": "1000",
+            "anthropic-ratelimit-requests-remaining": "0",
+            "anthropic-ratelimit-requests-reset": "2026-11-23T14:00:12Z"
+          },
+          "expected": {
+            "is_limited": true,
+            "limit": 1000,
+            "remaining": 0,
+            "retry_after_ms": 12000
+          }
+        }
+      ]
+    },
+    "cloudflare": {
+      "id": "cloudflare",
+      "name": "Cloudflare API & Edge",
+      "category": "cloud",
+      "source_url": "https://developers.cloudflare.com/fundamentals/api/reference/limits/",
+      "last_verified": "2026-11-23",
+      "detect_headers": [
+        "cf-ray"
+      ],
+      "buckets": [],
+      "retry": {
+        "status_codes": [
+          429
+        ],
+        "retry_after_header": "retry-after",
+        "retry_after_format": "seconds",
+        "strategy": "honor_retry_after",
+        "default_backoff_ms": 10000,
+        "notes": "Cloudflare signals rate limiting via HTTP 429 (Error 1015) and Retry-After without emitting remaining-quota headers."
+      },
+      "examples": [
+        {
+          "description": "Cloudflare 429 with Retry-After",
+          "status": 429,
+          "headers": {
+            "cf-ray": "8f1234567890abcd-IST",
+            "retry-after": "30"
+          },
+          "expected": {
+            "is_limited": true,
+            "limit": null,
+            "remaining": null,
+            "retry_after_ms": 30000
+          }
+        }
+      ]
+    },
+    "cohere": {
+      "id": "cohere",
+      "name": "Cohere API",
+      "category": "ai",
+      "source_url": "https://docs.cohere.com/docs/going-live",
+      "last_verified": "2026-11-24",
+      "detect_headers": [
+        "x-endpoint-monthly-call-limit",
+        "x-trial-endpoint-call-limit"
+      ],
+      "buckets": [
+        {
+          "name": "trial_minute",
+          "unit": "requests",
+          "format": "triplet",
+          "limit_header": "x-trial-endpoint-call-limit",
+          "remaining_header": "x-trial-endpoint-call-remaining",
+          "reset_format": "none"
+        },
+        {
+          "name": "monthly_calls",
+          "unit": "requests",
+          "format": "triplet",
+          "limit_header": "x-endpoint-monthly-call-limit",
+          "remaining_header": "x-endpoint-monthly-call-remaining",
+          "reset_format": "none"
+        }
+      ],
+      "retry": {
+        "status_codes": [
+          429
+        ],
+        "retry_after_header": "retry-after",
+        "retry_after_format": "seconds",
+        "strategy": "exponential_backoff_jitter",
+        "default_backoff_ms": 3000,
+        "notes": "Cohere emits x-trial-endpoint-call-* on trial keys and x-endpoint-monthly-call-* on production keys."
+      },
+      "examples": [
+        {
+          "description": "Cohere trial key response",
+          "status": 200,
+          "headers": {
+            "x-trial-endpoint-call-limit": "40",
+            "x-trial-endpoint-call-remaining": "38"
+          },
+          "expected": {
+            "is_limited": false,
+            "limit": 40,
+            "remaining": 38,
+            "retry_after_ms": null
+          }
+        },
+        {
+          "description": "Cohere 429 rate limited response",
+          "status": 429,
+          "headers": {
+            "x-trial-endpoint-call-limit": "40",
+            "x-trial-endpoint-call-remaining": "0"
+          },
+          "expected": {
+            "is_limited": true,
+            "limit": 40,
+            "remaining": 0,
+            "retry_after_ms": 3000
+          }
+        }
+      ]
+    },
+    "digitalocean": {
+      "id": "digitalocean",
+      "name": "DigitalOcean REST API",
+      "category": "cloud",
+      "source_url": "https://docs.digitalocean.com/reference/api/api-reference/",
+      "last_verified": "2026-11-24",
+      "detect_headers": [],
+      "buckets": [
+        {
+          "name": "hourly",
+          "unit": "requests",
+          "format": "triplet",
+          "limit_header": "ratelimit-limit",
+          "remaining_header": "ratelimit-remaining",
+          "reset_header": "ratelimit-reset",
+          "reset_format": "epoch_seconds"
+        }
+      ],
+      "retry": {
+        "status_codes": [
+          429
+        ],
+        "retry_after_header": "retry-after",
+        "retry_after_format": "seconds",
+        "strategy": "wait_until_reset",
+        "default_backoff_ms": 5000,
+        "notes": "DigitalOcean enforces 5,000 requests/hour per OAuth token using epoch_seconds in RateLimit-Reset."
+      },
+      "examples": [
+        {
+          "description": "DigitalOcean droplet list response",
+          "status": 200,
+          "headers": {
+            "ratelimit-limit": "5000",
+            "ratelimit-remaining": "4980",
+            "ratelimit-reset": "1795443590"
+          },
+          "expected": {
+            "is_limited": false,
+            "limit": 5000,
+            "remaining": 4980,
+            "retry_after_ms": null
+          }
+        },
+        {
+          "description": "DigitalOcean 429 rate limit waits until epoch reset",
+          "status": 429,
+          "headers": {
+            "ratelimit-limit": "5000",
+            "ratelimit-remaining": "0",
+            "ratelimit-reset": "1795443530"
+          },
+          "expected": {
+            "is_limited": true,
+            "limit": 5000,
+            "remaining": 0,
+            "retry_after_ms": 30000
+          }
+        }
+      ]
+    },
+    "discord": {
+      "id": "discord",
+      "name": "Discord REST API",
+      "category": "messaging",
+      "source_url": "https://docs.discord.com/developers/topics/rate-limits",
+      "last_verified": "2026-11-23",
+      "detect_headers": [
+        "x-ratelimit-bucket",
+        "x-ratelimit-reset-after"
+      ],
+      "buckets": [
+        {
+          "name": "route",
+          "unit": "requests",
+          "format": "triplet",
+          "limit_header": "x-ratelimit-limit",
+          "remaining_header": "x-ratelimit-remaining",
+          "reset_header": "x-ratelimit-reset-after",
+          "reset_format": "delta_seconds"
+        }
+      ],
+      "retry": {
+        "status_codes": [
+          429
+        ],
+        "retry_after_header": "retry-after",
+        "retry_after_format": "seconds",
+        "strategy": "honor_retry_after",
+        "default_backoff_ms": 5000,
+        "notes": "Per-route buckets use X-RateLimit-Bucket; 401/403/429 count toward Cloudflare invalid-request bans."
+      },
+      "examples": [
+        {
+          "description": "Discord per-route rate limit headers",
+          "status": 200,
+          "headers": {
+            "x-ratelimit-bucket": "9852e1a53c06ffc5a89d65fef85ca4ce",
+            "x-ratelimit-limit": "5",
+            "x-ratelimit-remaining": "4",
+            "x-ratelimit-reset-after": "15"
+          },
+          "expected": {
+            "is_limited": false,
+            "limit": 5,
+            "remaining": 4,
+            "retry_after_ms": null
+          }
+        },
+        {
+          "description": "Discord 429 rate limited response",
+          "status": 429,
+          "headers": {
+            "x-ratelimit-bucket": "1d3c67957bcdccc6709861c232df8529",
+            "x-ratelimit-limit": "5",
+            "x-ratelimit-remaining": "0",
+            "retry-after": "3"
+          },
+          "expected": {
+            "is_limited": true,
+            "limit": 5,
+            "remaining": 0,
+            "retry_after_ms": 3000
+          }
+        }
+      ]
+    },
+    "figma": {
+      "id": "figma",
+      "name": "Figma REST API",
+      "category": "devtools",
+      "source_url": "https://developers.figma.com/docs/rest-api/rate-limits/",
+      "last_verified": "2026-11-23",
+      "detect_headers": [
+        "x-figma-rate-limit-type",
+        "x-figma-plan-tier"
+      ],
+      "buckets": [],
+      "retry": {
+        "status_codes": [
+          429
+        ],
+        "retry_after_header": "retry-after",
+        "retry_after_format": "seconds",
+        "strategy": "honor_retry_after",
+        "default_backoff_ms": 60000,
+        "notes": "Figma returns Retry-After, X-Figma-Rate-Limit-Type, and X-Figma-Plan-Tier on 429; avoid blind retries to prevent long cooldowns."
+      },
+      "examples": [
+        {
+          "description": "Figma 429 rate limited response",
+          "status": 429,
+          "headers": {
+            "x-figma-rate-limit-type": "low",
+            "x-figma-plan-tier": "pro",
+            "retry-after": "60"
+          },
+          "expected": {
+            "is_limited": true,
+            "limit": null,
+            "remaining": null,
+            "retry_after_ms": 60000
+          }
+        }
+      ]
+    },
+    "gemini": {
+      "id": "gemini",
+      "name": "Google Gemini API",
+      "category": "ai",
+      "source_url": "https://ai.google.dev/gemini-api/docs/rate-limits",
+      "last_verified": "2026-11-23",
+      "detect_headers": [],
+      "buckets": [],
+      "retry": {
+        "status_codes": [
+          429,
+          503
+        ],
+        "retry_after_header": "retry-after",
+        "retry_after_format": "seconds",
+        "strategy": "exponential_backoff_jitter",
+        "default_backoff_ms": 4000,
+        "notes": "Returns HTTP 429 (RESOURCE_EXHAUSTED) or transient 503; honor Retry-After when present or apply jittered exponential backoff."
+      },
+      "examples": [
+        {
+          "description": "Gemini 429 with Retry-After",
+          "status": 429,
+          "headers": {
+            "retry-after": "8"
+          },
+          "expected": {
+            "is_limited": true,
+            "limit": null,
+            "remaining": null,
+            "retry_after_ms": 8000
+          }
+        }
+      ]
+    },
+    "github": {
+      "id": "github",
+      "name": "GitHub REST & GraphQL API",
+      "category": "devtools",
+      "source_url": "https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api",
+      "last_verified": "2026-11-23",
+      "detect_headers": [
+        "x-github-request-id",
+        "x-ratelimit-resource"
+      ],
+      "buckets": [
+        {
+          "name": "core",
+          "unit": "requests",
+          "format": "triplet",
+          "limit_header": "x-ratelimit-limit",
+          "remaining_header": "x-ratelimit-remaining",
+          "reset_header": "x-ratelimit-reset",
+          "reset_format": "epoch_seconds"
+        }
+      ],
+      "retry": {
+        "status_codes": [
+          403,
+          429
+        ],
+        "retry_after_header": "retry-after",
+        "retry_after_format": "seconds",
+        "strategy": "honor_retry_after",
+        "default_backoff_ms": 60000,
+        "notes": "403 is a rate limit only when x-ratelimit-remaining is 0 or retry-after is present; secondary limits use retry-after."
+      },
+      "examples": [
+        {
+          "description": "Authenticated GitHub REST API call",
+          "status": 200,
+          "headers": {
+            "x-github-request-id": "D4F2:1A2B:3C4D:5E6F:6741A2B3",
+            "x-ratelimit-limit": "5000",
+            "x-ratelimit-remaining": "4992",
+            "x-ratelimit-reset": "1795443600"
+          },
+          "expected": {
+            "is_limited": false,
+            "limit": 5000,
+            "remaining": 4992,
+            "retry_after_ms": null
+          }
+        },
+        {
+          "description": "GitHub primary rate limit exhausted on 403",
+          "status": 403,
+          "headers": {
+            "x-ratelimit-limit": "5000",
+            "x-ratelimit-remaining": "0",
+            "x-ratelimit-reset": "1795443600",
+            "retry-after": "45"
+          },
+          "expected": {
+            "is_limited": true,
+            "limit": 5000,
+            "remaining": 0,
+            "retry_after_ms": 45000
+          }
+        }
+      ]
+    },
+    "gitlab": {
+      "id": "gitlab",
+      "name": "GitLab REST API",
+      "category": "devtools",
+      "source_url": "https://docs.gitlab.com/user/gitlab_com/rate_limits/",
+      "last_verified": "2026-11-23",
+      "detect_headers": [],
+      "buckets": [
+        {
+          "name": "requests",
+          "unit": "requests",
+          "format": "triplet",
+          "limit_header": "ratelimit-limit",
+          "remaining_header": "ratelimit-remaining",
+          "reset_header": "ratelimit-reset",
+          "reset_format": "epoch_seconds"
+        }
+      ],
+      "retry": {
+        "status_codes": [
+          429
+        ],
+        "retry_after_header": "retry-after",
+        "retry_after_format": "seconds",
+        "strategy": "honor_retry_after",
+        "default_backoff_ms": 60000,
+        "notes": "GitLab emits RateLimit-Limit, RateLimit-Remaining, and RateLimit-Reset headers."
+      },
+      "examples": [
+        {
+          "description": "GitLab REST API rate limit headers",
+          "status": 200,
+          "headers": {
+            "ratelimit-limit": "2000",
+            "ratelimit-remaining": "1995",
+            "ratelimit-reset": "1795443660"
+          },
+          "expected": {
+            "is_limited": false,
+            "limit": 2000,
+            "remaining": 1995,
+            "retry_after_ms": null
+          }
+        }
+      ]
+    },
+    "groq": {
+      "id": "groq",
+      "name": "Groq Cloud LPU API",
+      "category": "ai",
+      "source_url": "https://console.groq.com/docs/rate-limits",
+      "last_verified": "2026-11-24",
+      "detect_headers": [
+        "x-groq-id"
+      ],
+      "buckets": [
+        {
+          "name": "requests",
+          "unit": "requests",
+          "format": "triplet",
+          "limit_header": "x-ratelimit-limit-requests",
+          "remaining_header": "x-ratelimit-remaining-requests",
+          "reset_header": "x-ratelimit-reset-requests",
+          "reset_format": "duration_string"
+        },
+        {
+          "name": "tokens",
+          "unit": "tokens",
+          "format": "triplet",
+          "limit_header": "x-ratelimit-limit-tokens",
+          "remaining_header": "x-ratelimit-remaining-tokens",
+          "reset_header": "x-ratelimit-reset-tokens",
+          "reset_format": "duration_string"
+        }
+      ],
+      "retry": {
+        "status_codes": [
+          429
+        ],
+        "retry_after_header": "retry-after",
+        "retry_after_format": "seconds",
+        "strategy": "honor_retry_after",
+        "default_backoff_ms": 2000,
+        "notes": "Groq uses duration strings (e.g. 2m59.56s, 7.66s) for request/token resets and integer seconds in retry-after on 429."
+      },
+      "examples": [
+        {
+          "description": "Healthy Groq inference response with RPD and TPM headers",
+          "status": 200,
+          "headers": {
+            "x-groq-id": "req_01jc9z8x7w6v5u4t3s2r1q",
+            "x-ratelimit-limit-requests": "14400",
+            "x-ratelimit-remaining-requests": "14397",
+            "x-ratelimit-reset-requests": "18s",
+            "x-ratelimit-limit-tokens": "18000",
+            "x-ratelimit-remaining-tokens": "17450",
+            "x-ratelimit-reset-tokens": "1.5s"
+          },
+          "expected": {
+            "is_limited": false,
+            "limit": 14400,
+            "remaining": 14397,
+            "retry_after_ms": null
+          }
+        },
+        {
+          "description": "Groq 429 token rate limit exceeded",
+          "status": 429,
+          "headers": {
+            "x-groq-id": "req_01jc9z8x7w6v5u4t3s2r1z",
+            "retry-after": "8",
+            "x-ratelimit-limit-requests": "14400",
+            "x-ratelimit-remaining-requests": "14200",
+            "x-ratelimit-reset-requests": "6s",
+            "x-ratelimit-limit-tokens": "18000",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "8s"
+          },
+          "expected": {
+            "is_limited": true,
+            "limit": 14400,
+            "remaining": 14200,
+            "retry_after_ms": 8000
+          }
+        }
+      ]
+    },
+    "hubspot": {
+      "id": "hubspot",
+      "name": "HubSpot API",
+      "category": "crm",
+      "source_url": "https://developers.hubspot.com/docs/api/usage-details",
+      "last_verified": "2026-11-23",
+      "detect_headers": [
+        "x-hubspot-ratelimit-remaining"
+      ],
+      "buckets": [
+        {
+          "name": "ten_second_burst",
+          "unit": "requests",
+          "format": "triplet",
+          "limit_header": "x-hubspot-ratelimit-max",
+          "remaining_header": "x-hubspot-ratelimit-remaining",
+          "reset_format": "none"
+        },
+        {
+          "name": "daily",
+          "unit": "requests",
+          "format": "triplet",
+          "limit_header": "x-hubspot-ratelimit-daily",
+          "remaining_header": "x-hubspot-ratelimit-daily-remaining",
+          "reset_format": "none"
+        }
+      ],
+      "retry": {
+        "status_codes": [
+          429
+        ],
+        "retry_after_header": "retry-after",
+        "retry_after_format": "seconds",
+        "strategy": "exponential_backoff_jitter",
+        "default_backoff_ms": 10000
+      },
+      "examples": [
+        {
+          "description": "HubSpot burst and daily quota headers",
+          "status": 200,
+          "headers": {
+            "x-hubspot-ratelimit-max": "100",
+            "x-hubspot-ratelimit-remaining": "94",
+            "x-hubspot-ratelimit-daily": "250000",
+            "x-hubspot-ratelimit-daily-remaining": "249980"
+          },
+          "expected": {
+            "is_limited": false,
+            "limit": 100,
+            "remaining": 94,
+            "retry_after_ms": null
+          }
+        }
+      ]
+    },
+    "ietf-ratelimit": {
+      "id": "ietf-ratelimit",
+      "name": "IETF RateLimit Structured Fields (Draft)",
+      "category": "standard",
+      "source_url": "https://datatracker.ietf.org/doc/draft-ietf-httpapi-ratelimit-headers/",
+      "last_verified": "2026-11-23",
+      "detect_headers": [
+        "ratelimit",
+        "ratelimit-policy"
+      ],
+      "buckets": [
+        {
+          "name": "default",
+          "unit": "requests",
+          "format": "ietf_structured",
+          "structured_header": "ratelimit",
+          "policy_header": "ratelimit-policy",
+          "reset_format": "delta_seconds"
+        }
+      ],
+      "retry": {
+        "status_codes": [
+          429
+        ],
+        "retry_after_header": "retry-after",
+        "retry_after_format": "seconds",
+        "strategy": "wait_until_reset",
+        "default_backoff_ms": 5000,
+        "notes": "Supports HTTP Structured Fields RateLimit: \"policy\";r=50;t=10 and RateLimit-Policy: \"policy\";q=100;w=60."
+      },
+      "examples": [
+        {
+          "description": "IETF RateLimit and RateLimit-Policy headers",
+          "status": 200,
+          "headers": {
+            "ratelimit-policy": "\"default\";q=100;w=60",
+            "ratelimit": "\"default\";r=42;t=18"
+          },
+          "expected": {
+            "is_limited": false,
+            "limit": 100,
+            "remaining": 42,
+            "retry_after_ms": null
+          }
+        }
+      ]
+    },
+    "linear": {
+      "id": "linear",
+      "name": "Linear GraphQL API",
+      "category": "devtools",
+      "source_url": "https://linear.app/developers/rate-limiting",
+      "last_verified": "2026-11-23",
+      "detect_headers": [
+        "x-ratelimit-complexity-limit",
+        "x-ratelimit-requests-limit"
+      ],
+      "buckets": [
+        {
+          "name": "requests",
+          "unit": "requests",
+          "format": "triplet",
+          "limit_header": "x-ratelimit-requests-limit",
+          "remaining_header": "x-ratelimit-requests-remaining",
+          "reset_header": "x-ratelimit-requests-reset",
+          "reset_format": "epoch_milliseconds"
+        },
+        {
+          "name": "complexity",
+          "unit": "points",
+          "format": "triplet",
+          "limit_header": "x-ratelimit-complexity-limit",
+          "remaining_header": "x-ratelimit-complexity-remaining",
+          "reset_header": "x-ratelimit-complexity-reset",
+          "reset_format": "epoch_milliseconds"
+        }
+      ],
+      "retry": {
+        "status_codes": [
+          429
+        ],
+        "retry_after_header": "retry-after",
+        "retry_after_format": "seconds",
+        "strategy": "wait_until_reset",
+        "default_backoff_ms": 60000,
+        "notes": "Reset timestamps are in UTC epoch milliseconds; complexity points are enforced alongside request counts."
+      },
+      "examples": [
+        {
+          "description": "Linear GraphQL request and complexity headers",
+          "status": 200,
+          "headers": {
+            "x-ratelimit-requests-limit": "1500",
+            "x-ratelimit-requests-remaining": "1492",
+            "x-ratelimit-requests-reset": "1795447100000",
+            "x-ratelimit-complexity-limit": "250000",
+            "x-ratelimit-complexity-remaining": "249800",
+            "x-ratelimit-complexity-reset": "1795447100000"
+          },
+          "expected": {
+            "is_limited": false,
+            "limit": 1500,
+            "remaining": 1492,
+            "retry_after_ms": null
+          }
+        }
+      ]
+    },
+    "mistral": {
+      "id": "mistral",
+      "name": "Mistral AI API",
+      "category": "ai",
+      "source_url": "https://docs.mistral.ai/deployment/ai-studio/tier",
+      "last_verified": "2026-11-24",
+      "detect_headers": [
+        "x-kong-ratelimit-remaining-minute",
+        "ratelimitbysize-remaining"
+      ],
+      "buckets": [
+        {
+          "name": "tokens_by_size",
+          "unit": "tokens",
+          "format": "triplet",
+          "limit_header": "ratelimitbysize-limit",
+          "remaining_header": "ratelimitbysize-remaining",
+          "reset_header": "ratelimitbysize-reset",
+          "reset_format": "delta_seconds"
+        },
+        {
+          "name": "requests_minute",
+          "unit": "requests",
+          "format": "triplet",
+          "limit_header": "x-kong-ratelimit-limit-minute",
+          "remaining_header": "x-kong-ratelimit-remaining-minute",
+          "reset_format": "none"
+        }
+      ],
+      "retry": {
+        "status_codes": [
+          429
+        ],
+        "retry_after_header": "retry-after",
+        "retry_after_format": "seconds",
+        "strategy": "wait_until_reset",
+        "default_backoff_ms": 2000,
+        "notes": "Mistral API gateway emits ratelimitbysize-* (delta seconds) and x-kong-ratelimit-*-minute headers."
+      },
+      "examples": [
+        {
+          "description": "Mistral chat completion response with token and Kong headers",
+          "status": 200,
+          "headers": {
+            "ratelimitbysize-limit": "2000000",
+            "ratelimitbysize-remaining": "1998500",
+            "ratelimitbysize-reset": "42",
+            "x-kong-ratelimit-limit-minute": "360",
+            "x-kong-ratelimit-remaining-minute": "359"
+          },
+          "expected": {
+            "is_limited": false,
+            "limit": 2000000,
+            "remaining": 1998500,
+            "retry_after_ms": null
+          }
+        },
+        {
+          "description": "Mistral 429 throttled without retry-after waits until reset",
+          "status": 429,
+          "headers": {
+            "ratelimitbysize-limit": "2000000",
+            "ratelimitbysize-remaining": "0",
+            "ratelimitbysize-reset": "15"
+          },
+          "expected": {
+            "is_limited": true,
+            "limit": 2000000,
+            "remaining": 0,
+            "retry_after_ms": 15000
+          }
+        }
+      ]
+    },
+    "notion": {
+      "id": "notion",
+      "name": "Notion API",
+      "category": "crm",
+      "source_url": "https://developers.notion.com/reference/request-limits",
+      "last_verified": "2026-11-23",
+      "detect_headers": [],
+      "buckets": [],
+      "retry": {
+        "status_codes": [
+          429
+        ],
+        "retry_after_header": "retry-after",
+        "retry_after_format": "seconds",
+        "strategy": "honor_retry_after",
+        "default_backoff_ms": 1000,
+        "notes": "Notion averages ~3 requests per second per integration and returns HTTP 429 with Retry-After."
+      },
+      "examples": [
+        {
+          "description": "Notion 429 rate limited response",
+          "status": 429,
+          "headers": {
+            "retry-after": "2"
+          },
+          "expected": {
+            "is_limited": true,
+            "limit": null,
+            "remaining": null,
+            "retry_after_ms": 2000
+          }
+        }
+      ]
+    },
+    "openai": {
+      "id": "openai",
+      "name": "OpenAI API",
+      "category": "ai",
+      "source_url": "https://platform.openai.com/docs/guides/rate-limits",
+      "last_verified": "2026-11-23",
+      "detect_headers": [
+        "x-ratelimit-remaining-requests",
+        "x-ratelimit-remaining-tokens"
+      ],
+      "buckets": [
+        {
+          "name": "requests",
+          "unit": "requests",
+          "format": "triplet",
+          "limit_header": "x-ratelimit-limit-requests",
+          "remaining_header": "x-ratelimit-remaining-requests",
+          "reset_header": "x-ratelimit-reset-requests",
+          "reset_format": "duration_string"
+        },
+        {
+          "name": "tokens",
+          "unit": "tokens",
+          "format": "triplet",
+          "limit_header": "x-ratelimit-limit-tokens",
+          "remaining_header": "x-ratelimit-remaining-tokens",
+          "reset_header": "x-ratelimit-reset-tokens",
+          "reset_format": "duration_string"
+        }
+      ],
+      "retry": {
+        "status_codes": [
+          429
+        ],
+        "retry_after_header": "retry-after",
+        "retry_after_format": "seconds",
+        "strategy": "wait_until_reset",
+        "default_backoff_ms": 2000,
+        "notes": "Reset headers use duration strings such as 1s, 6m0s, or 250ms."
+      },
+      "examples": [
+        {
+          "description": "Standard OpenAI response with duration-string reset",
+          "status": 200,
+          "headers": {
+            "x-ratelimit-limit-requests": "500",
+            "x-ratelimit-remaining-requests": "499",
+            "x-ratelimit-reset-requests": "120ms",
+            "x-ratelimit-limit-tokens": "30000",
+            "x-ratelimit-remaining-tokens": "29500",
+            "x-ratelimit-reset-tokens": "1s"
+          },
+          "expected": {
+            "is_limited": false,
+            "limit": 500,
+            "remaining": 499,
+            "retry_after_ms": null
+          }
+        }
+      ]
+    },
+    "paypal": {
+      "id": "paypal",
+      "name": "PayPal REST API",
+      "category": "payments",
+      "source_url": "https://developer.paypal.com/api/rate-limiting/",
+      "last_verified": "2026-11-24",
+      "detect_headers": [],
+      "buckets": [],
+      "retry": {
+        "status_codes": [
+          429
+        ],
+        "retry_after_header": "retry-after",
+        "retry_after_format": "seconds",
+        "strategy": "honor_retry_after",
+        "default_backoff_ms": 1000,
+        "notes": "PayPal does not publish fixed rate limits. HTTP 429 indicates rate limiting. Honour Retry-After when present; otherwise use backoff and avoid repeated polling."
+      },
+      "examples": [
+        {
+          "description": "Successful PayPal API response",
+          "status": 200,
+          "headers": {},
+          "expected": {
+            "is_limited": false
+          }
+        },
+        {
+          "description": "PayPal rate limit response with Retry-After",
+          "status": 429,
+          "headers": {
+            "retry-after": "30"
+          },
+          "expected": {
+            "is_limited": true,
+            "retry_after_ms": 30000
+          }
+        }
+      ]
+    },
+    "reddit": {
+      "id": "reddit",
+      "name": "Reddit Data API",
+      "category": "messaging",
+      "source_url": "https://support.reddithelp.com/hc/en-us/articles/16160319875092-Reddit-Data-API-Wiki",
+      "last_verified": "2026-11-23",
+      "detect_headers": [
+        "x-ratelimit-used"
+      ],
+      "buckets": [
+        {
+          "name": "requests",
+          "unit": "requests",
+          "format": "triplet",
+          "remaining_header": "x-ratelimit-remaining",
+          "reset_header": "x-ratelimit-reset",
+          "reset_format": "delta_seconds"
+        }
+      ],
+      "retry": {
+        "status_codes": [
+          429
+        ],
+        "retry_after_header": "retry-after",
+        "retry_after_format": "seconds",
+        "strategy": "wait_until_reset",
+        "default_backoff_ms": 15000,
+        "notes": "Reddit emits x-ratelimit-used, x-ratelimit-remaining (often float like 93.0), and x-ratelimit-reset (delta seconds)."
+      },
+      "examples": [
+        {
+          "description": "Reddit OAuth API response with remaining quota",
+          "status": 200,
+          "headers": {
+            "x-ratelimit-used": "7",
+            "x-ratelimit-remaining": "93.0",
+            "x-ratelimit-reset": "361"
+          },
+          "expected": {
+            "is_limited": false,
+            "limit": null,
+            "remaining": 93,
+            "retry_after_ms": null
+          }
+        }
+      ]
+    },
+    "resend": {
+      "id": "resend",
+      "name": "Resend Email API",
+      "category": "messaging",
+      "source_url": "https://resend.com/docs/api-reference/rate-limit",
+      "last_verified": "2026-11-23",
+      "detect_headers": [],
+      "buckets": [
+        {
+          "name": "requests",
+          "unit": "requests",
+          "format": "triplet",
+          "limit_header": "ratelimit-limit",
+          "remaining_header": "ratelimit-remaining",
+          "reset_header": "ratelimit-reset",
+          "reset_format": "delta_seconds"
+        }
+      ],
+      "retry": {
+        "status_codes": [
+          429
+        ],
+        "retry_after_header": "retry-after",
+        "retry_after_format": "seconds",
+        "strategy": "honor_retry_after",
+        "default_backoff_ms": 1000,
+        "notes": "Follows IETF draft triplet headers with delta-seconds reset; default team limit is 10 req/s."
+      },
+      "examples": [
+        {
+          "description": "Resend API response with remaining quota",
+          "status": 200,
+          "headers": {
+            "ratelimit-limit": "10",
+            "ratelimit-remaining": "8",
+            "ratelimit-reset": "1"
+          },
+          "expected": {
+            "is_limited": false,
+            "limit": 10,
+            "remaining": 8,
+            "retry_after_ms": null
+          }
+        },
+        {
+          "description": "Resend 429 rate limited response",
+          "status": 429,
+          "headers": {
+            "ratelimit-limit": "10",
+            "ratelimit-remaining": "0",
+            "ratelimit-reset": "1",
+            "retry-after": "1"
+          },
+          "expected": {
+            "is_limited": true,
+            "limit": 10,
+            "remaining": 0,
+            "retry_after_ms": 1000
+          }
+        }
+      ]
+    },
+    "sentry": {
+      "id": "sentry",
+      "name": "Sentry Ingest & REST API",
+      "category": "devtools",
+      "source_url": "https://docs.sentry.io/concepts/otlp/forwarding/pipelines/sentry-exporter/",
+      "last_verified": "2026-11-23",
+      "detect_headers": [
+        "x-sentry-rate-limits"
+      ],
+      "buckets": [],
+      "retry": {
+        "status_codes": [
+          429
+        ],
+        "retry_after_header": "retry-after",
+        "retry_after_format": "seconds",
+        "strategy": "honor_retry_after",
+        "default_backoff_ms": 60000,
+        "notes": "Sentry returns X-Sentry-Rate-Limits and/or Retry-After; falls back to 60s backoff on bare 429."
+      },
+      "examples": [
+        {
+          "description": "Sentry 429 with Retry-After",
+          "status": 429,
+          "headers": {
+            "x-sentry-rate-limits": "60:error:organization",
+            "retry-after": "60"
+          },
+          "expected": {
+            "is_limited": true,
+            "limit": null,
+            "remaining": null,
+            "retry_after_ms": 60000
+          }
+        }
+      ]
+    },
+    "shopify": {
+      "id": "shopify",
+      "name": "Shopify REST Admin API",
+      "category": "ecommerce",
+      "source_url": "https://shopify.dev/docs/api/admin-rest/usage/rate-limits",
+      "last_verified": "2026-11-23",
+      "detect_headers": [
+        "x-shopify-shop-api-call-limit"
+      ],
+      "buckets": [
+        {
+          "name": "leaky_bucket",
+          "unit": "requests",
+          "format": "ratio",
+          "ratio_header": "x-shopify-shop-api-call-limit",
+          "reset_format": "none"
+        }
+      ],
+      "retry": {
+        "status_codes": [
+          429
+        ],
+        "retry_after_header": "retry-after",
+        "retry_after_format": "seconds",
+        "strategy": "honor_retry_after",
+        "default_backoff_ms": 2000,
+        "notes": "Header uses used/limit format (e.g., 10/40). Retry-After can be a float like 2.0."
+      },
+      "examples": [
+        {
+          "description": "Shopify call limit ratio 10/40",
+          "status": 200,
+          "headers": {
+            "x-shopify-shop-api-call-limit": "10/40"
+          },
+          "expected": {
+            "is_limited": false,
+            "limit": 40,
+            "remaining": 30,
+            "retry_after_ms": null
+          }
+        },
+        {
+          "description": "Shopify 429 throttled response",
+          "status": 429,
+          "headers": {
+            "x-shopify-shop-api-call-limit": "40/40",
+            "retry-after": "2.0"
+          },
+          "expected": {
+            "is_limited": true,
+            "limit": 40,
+            "remaining": 0,
+            "retry_after_ms": 2000
+          }
+        }
+      ]
+    },
+    "slack": {
+      "id": "slack",
+      "name": "Slack Web API",
+      "category": "messaging",
+      "source_url": "https://docs.slack.dev/apis/web-api/rate-limits",
+      "last_verified": "2026-11-23",
+      "detect_headers": [],
+      "buckets": [],
+      "retry": {
+        "status_codes": [
+          429
+        ],
+        "retry_after_header": "retry-after",
+        "retry_after_format": "seconds",
+        "strategy": "honor_retry_after",
+        "default_backoff_ms": 30000,
+        "notes": "Slack enforces per-method workspace tiers and signals limits via 429 + Retry-After."
+      },
+      "examples": [
+        {
+          "description": "Slack 429 rate limited response",
+          "status": 429,
+          "headers": {
+            "retry-after": "30"
+          },
+          "expected": {
+            "is_limited": true,
+            "limit": null,
+            "remaining": null,
+            "retry_after_ms": 30000
+          }
+        }
+      ]
+    },
+    "spotify": {
+      "id": "spotify",
+      "name": "Spotify Web API",
+      "category": "standard",
+      "source_url": "https://developer.spotify.com/documentation/web-api/concepts/rate-limits",
+      "last_verified": "2026-11-23",
+      "detect_headers": [],
+      "buckets": [],
+      "retry": {
+        "status_codes": [
+          429
+        ],
+        "retry_after_header": "retry-after",
+        "retry_after_format": "seconds",
+        "strategy": "honor_retry_after",
+        "default_backoff_ms": 3000,
+        "notes": "Spotify uses a rolling 30-second window and returns 429 with Retry-After in seconds."
+      },
+      "examples": [
+        {
+          "description": "Spotify 429 with Retry-After seconds",
+          "status": 429,
+          "headers": {
+            "retry-after": "4"
+          },
+          "expected": {
+            "is_limited": true,
+            "limit": null,
+            "remaining": null,
+            "retry_after_ms": 4000
+          }
+        }
+      ]
+    },
+    "stripe": {
+      "id": "stripe",
+      "name": "Stripe API",
+      "category": "payments",
+      "source_url": "https://docs.stripe.com/rate-limits",
+      "last_verified": "2026-11-23",
+      "detect_headers": [
+        "stripe-version",
+        "request-id"
+      ],
+      "buckets": [],
+      "retry": {
+        "status_codes": [
+          429
+        ],
+        "retry_after_header": "retry-after",
+        "retry_after_format": "seconds",
+        "strategy": "exponential_backoff_jitter",
+        "default_backoff_ms": 1000,
+        "notes": "Stripe often returns bare 429 responses without x-ratelimit-* headers; use exponential backoff with jitter and idempotency keys."
+      },
+      "examples": [
+        {
+          "description": "Stripe 429 without Retry-After falls back to default backoff",
+          "status": 429,
+          "headers": {
+            "request-id": "req_test123"
+          },
+          "expected": {
+            "is_limited": true,
+            "limit": null,
+            "remaining": null,
+            "retry_after_ms": 1000
+          }
+        }
+      ]
+    },
+    "supabase": {
+      "id": "supabase",
+      "name": "Supabase Management API",
+      "category": "cloud",
+      "source_url": "https://supabase.com/docs/reference/api/introduction",
+      "last_verified": "2026-11-23",
+      "detect_headers": [],
+      "buckets": [],
+      "retry": {
+        "status_codes": [
+          429
+        ],
+        "retry_after_header": "retry-after",
+        "retry_after_format": "seconds",
+        "strategy": "honor_retry_after",
+        "default_backoff_ms": 5000,
+        "notes": "Returns HTTP 429 with Retry-After when management API or edge thresholds are exceeded."
+      },
+      "examples": [
+        {
+          "description": "Supabase 429 with Retry-After",
+          "status": 429,
+          "headers": {
+            "retry-after": "5"
+          },
+          "expected": {
+            "is_limited": true,
+            "limit": null,
+            "remaining": null,
+            "retry_after_ms": 5000
+          }
+        }
+      ]
+    },
+    "twilio": {
+      "id": "twilio",
+      "name": "Twilio REST API",
+      "category": "messaging",
+      "source_url": "https://www.twilio.com/docs/usage/api-limits",
+      "last_verified": "2026-11-23",
+      "detect_headers": [
+        "twilio-request-id"
+      ],
+      "buckets": [],
+      "retry": {
+        "status_codes": [
+          429
+        ],
+        "retry_after_header": "retry-after",
+        "retry_after_format": "seconds",
+        "strategy": "honor_retry_after",
+        "default_backoff_ms": 2000,
+        "notes": "Twilio enforces concurrency and per-endpoint limits and returns HTTP 429 with Retry-After."
+      },
+      "examples": [
+        {
+          "description": "Twilio 429 concurrency limit",
+          "status": 429,
+          "headers": {
+            "twilio-request-id": "RQ1234567890abcdef",
+            "retry-after": "5"
+          },
+          "expected": {
+            "is_limited": true,
+            "limit": null,
+            "remaining": null,
+            "retry_after_ms": 5000
+          }
+        }
+      ]
+    },
+    "vercel": {
+      "id": "vercel",
+      "name": "Vercel REST API",
+      "category": "cloud",
+      "source_url": "https://vercel.com/docs/rest-api",
+      "last_verified": "2026-11-23",
+      "detect_headers": [
+        "x-vercel-id"
+      ],
+      "buckets": [
+        {
+          "name": "requests",
+          "unit": "requests",
+          "format": "triplet",
+          "limit_header": "x-ratelimit-limit",
+          "remaining_header": "x-ratelimit-remaining",
+          "reset_header": "x-ratelimit-reset",
+          "reset_format": "epoch_seconds"
+        }
+      ],
+      "retry": {
+        "status_codes": [
+          429
+        ],
+        "retry_after_header": "retry-after",
+        "retry_after_format": "seconds",
+        "strategy": "honor_retry_after",
+        "default_backoff_ms": 10000,
+        "notes": "Vercel emits X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Reset (Unix epoch seconds), and Retry-After on 429."
+      },
+      "examples": [
+        {
+          "description": "Vercel API response with remaining quota",
+          "status": 200,
+          "headers": {
+            "x-vercel-id": "iad1::abc123",
+            "x-ratelimit-limit": "100",
+            "x-ratelimit-remaining": "88",
+            "x-ratelimit-reset": "1795443660"
+          },
+          "expected": {
+            "is_limited": false,
+            "limit": 100,
+            "remaining": 88,
+            "retry_after_ms": null
+          }
+        }
+      ]
+    },
+    "x-api": {
+      "id": "x-api",
+      "name": "X (Twitter) API v2",
+      "category": "messaging",
+      "source_url": "https://opentweet.io/answers/x-api-rate-limit-429",
+      "last_verified": "2026-11-23",
+      "detect_headers": [
+        "x-rate-limit-limit",
+        "x-rate-limit-remaining"
+      ],
+      "buckets": [
+        {
+          "name": "endpoint",
+          "unit": "requests",
+          "format": "triplet",
+          "limit_header": "x-rate-limit-limit",
+          "remaining_header": "x-rate-limit-remaining",
+          "reset_header": "x-rate-limit-reset",
+          "reset_format": "epoch_seconds"
+        }
+      ],
+      "retry": {
+        "status_codes": [
+          429
+        ],
+        "retry_after_header": "retry-after",
+        "retry_after_format": "seconds",
+        "strategy": "wait_until_reset",
+        "default_backoff_ms": 60000,
+        "notes": "X API v2 uses hyphenated x-rate-limit-* headers with Unix epoch seconds reset."
+      },
+      "examples": [
+        {
+          "description": "X API v2 15-minute window headers",
+          "status": 200,
+          "headers": {
+            "x-rate-limit-limit": "100",
+            "x-rate-limit-remaining": "87",
+            "x-rate-limit-reset": "1795444400"
+          },
+          "expected": {
+            "is_limited": false,
+            "limit": 100,
+            "remaining": 87,
+            "retry_after_ms": null
+          }
+        }
+      ]
+    },
+    "zendesk": {
+      "id": "zendesk",
+      "name": "Zendesk Support API",
+      "category": "crm",
+      "source_url": "https://developer.zendesk.com/api-reference/introduction/rate-limits/",
+      "last_verified": "2026-11-23",
+      "detect_headers": [
+        "x-zendesk-api-version"
+      ],
+      "buckets": [
+        {
+          "name": "requests",
+          "unit": "requests",
+          "format": "triplet",
+          "limit_header": "x-rate-limit",
+          "remaining_header": "x-rate-limit-remaining",
+          "reset_format": "none"
+        }
+      ],
+      "retry": {
+        "status_codes": [
+          429
+        ],
+        "retry_after_header": "retry-after",
+        "retry_after_format": "seconds",
+        "strategy": "honor_retry_after",
+        "default_backoff_ms": 30000,
+        "notes": "Zendesk uses X-Rate-Limit and X-Rate-Limit-Remaining on responses, plus Retry-After on 429."
+      },
+      "examples": [
+        {
+          "description": "Zendesk API response with remaining per-minute quota",
+          "status": 200,
+          "headers": {
+            "x-zendesk-api-version": "v2",
+            "x-rate-limit": "700",
+            "x-rate-limit-remaining": "694"
+          },
+          "expected": {
+            "is_limited": false,
+            "limit": 700,
+            "remaining": 694,
+            "retry_after_ms": null
+          }
+        }
+      ]
+    }
+  }
+}

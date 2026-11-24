@@ -1,0 +1,61 @@
+id: groq
+name: Groq Cloud LPU API
+category: ai
+source_url: https://console.groq.com/docs/rate-limits
+last_verified: "2026-11-24"
+detect_headers:
+  - x-groq-id
+buckets:
+  - name: requests
+    unit: requests
+    format: triplet
+    limit_header: x-ratelimit-limit-requests
+    remaining_header: x-ratelimit-remaining-requests
+    reset_header: x-ratelimit-reset-requests
+    reset_format: duration_string
+  - name: tokens
+    unit: tokens
+    format: triplet
+    limit_header: x-ratelimit-limit-tokens
+    remaining_header: x-ratelimit-remaining-tokens
+    reset_header: x-ratelimit-reset-tokens
+    reset_format: duration_string
+retry:
+  status_codes: [429]
+  retry_after_header: retry-after
+  retry_after_format: seconds
+  strategy: honor_retry_after
+  default_backoff_ms: 2000
+  notes: "Groq uses duration strings (e.g. 2m59.56s, 7.66s) for request/token resets and integer seconds in retry-after on 429."
+examples:
+  - description: "Healthy Groq inference response with RPD and TPM headers"
+    status: 200
+    headers:
+      x-groq-id: "req_01jc9z8x7w6v5u4t3s2r1q"
+      x-ratelimit-limit-requests: "14400"
+      x-ratelimit-remaining-requests: "14397"
+      x-ratelimit-reset-requests: "18s"
+      x-ratelimit-limit-tokens: "18000"
+      x-ratelimit-remaining-tokens: "17450"
+      x-ratelimit-reset-tokens: "1.5s"
+    expected:
+      is_limited: false
+      limit: 14400
+      remaining: 14397
+      retry_after_ms: null
+  - description: "Groq 429 token rate limit exceeded"
+    status: 429
+    headers:
+      x-groq-id: "req_01jc9z8x7w6v5u4t3s2r1z"
+      retry-after: "8"
+      x-ratelimit-limit-requests: "14400"
+      x-ratelimit-remaining-requests: "14200"
+      x-ratelimit-reset-requests: "6s"
+      x-ratelimit-limit-tokens: "18000"
+      x-ratelimit-remaining-tokens: "0"
+      x-ratelimit-reset-tokens: "8s"
+    expected:
+      is_limited: true
+      limit: 14400
+      remaining: 14200
+      retry_after_ms: 8000

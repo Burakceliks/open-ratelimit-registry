@@ -1,0 +1,28 @@
+{
+  "name": "burakceliks/open-ratelimit-registry",
+  "description": "Zero-dependency parser and proactive tracker for 30+ HTTP API rate-limit header specifications",
+  "version": "3.0.0",
+  "type": "library",
+  "license": "MIT",
+  "keywords": [
+    "ratelimit",
+    "rate-limit",
+    "http-headers",
+    "api",
+    "retry",
+    "429",
+    "ietf"
+  ],
+  "homepage": "https://github.com/Burakceliks/open-ratelimit-registry",
+  "require": {
+    "php": ">=8.1"
+  },
+  "autoload": {
+    "psr-4": {
+      "OpenRateLimitRegistry\\": "src/"
+    }
+  },
+  "scripts": {
+    "test": "php tests/run.php --test"
+  }
+}

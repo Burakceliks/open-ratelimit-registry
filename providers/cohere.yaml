@@ -1,0 +1,49 @@
+id: cohere
+name: Cohere API
+category: ai
+source_url: https://docs.cohere.com/docs/going-live
+last_verified: "2026-11-24"
+detect_headers:
+  - x-endpoint-monthly-call-limit
+  - x-trial-endpoint-call-limit
+buckets:
+  - name: trial_minute
+    unit: requests
+    format: triplet
+    limit_header: x-trial-endpoint-call-limit
+    remaining_header: x-trial-endpoint-call-remaining
+    reset_format: none
+  - name: monthly_calls
+    unit: requests
+    format: triplet
+    limit_header: x-endpoint-monthly-call-limit
+    remaining_header: x-endpoint-monthly-call-remaining
+    reset_format: none
+retry:
+  status_codes: [429]
+  retry_after_header: retry-after
+  retry_after_format: seconds
+  strategy: exponential_backoff_jitter
+  default_backoff_ms: 3000
+  notes: "Cohere emits x-trial-endpoint-call-* on trial keys and x-endpoint-monthly-call-* on production keys."
+examples:
+  - description: "Cohere trial key response"
+    status: 200
+    headers:
+      x-trial-endpoint-call-limit: "40"
+      x-trial-endpoint-call-remaining: "38"
+    expected:
+      is_limited: false
+      limit: 40
+      remaining: 38
+      retry_after_ms: null
+  - description: "Cohere 429 rate limited response"
+    status: 429
+    headers:
+      x-trial-endpoint-call-limit: "40"
+      x-trial-endpoint-call-remaining: "0"
+    expected:
+      is_limited: true
+      limit: 40
+      remaining: 0
+      retry_after_ms: 3000

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "open-ratelimit-registry"
-version = "2.0.0"
+version = "3.0.0"
 description = "Machine-readable registry, proactive tracker, CLI, and zero-dependency parser for HTTP API rate-limit headers"
 readme = "README.md"
 license = { text = "MIT" }
@@ -15,4 +15,4 @@ dependencies = []
 open-ratelimit = "open_ratelimit_registry.cli:main"
 
 [tool.setuptools.package-data]
-open_ratelimit_registry = ["registry.json"]
+open_ratelimit_registry = ["registry.json", "py.typed"]
