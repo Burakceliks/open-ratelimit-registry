@@ -5,8 +5,8 @@ dist/
 build/
 node_modules/
 target/
-bin/
-obj/
+packages/dotnet/*/bin/
+packages/dotnet/*/obj/
 *.class
 *.jar
 *.exe
