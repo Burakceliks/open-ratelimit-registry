@@ -26,3 +26,13 @@ class TestParserEdgeCases(unittest.TestCase):
         self.assertEqual(r_sec.retry_after_ms, 12000)
         r_bad = parse_rate_limit("slack", {"Retry-After": "not-a-date"}, status=429, now_ms=now_ms)
         self.assertTrue(r_bad.is_limited)
+
+    def test_ietf_ratelimit_structured_headers(self):
+        import json
+        reg = json.loads((ROOT / "packages" / "python" / "open_ratelimit_registry" / "registry.json").read_text(encoding="utf-8"))
+        spec = reg["providers"]["ietf-ratelimit"]
+        self.assertGreaterEqual(len(spec["examples"]), 1)
+        for ex in spec["examples"]:
+            res = parse_rate_limit("ietf-ratelimit", ex["headers"], status=ex["status"], now_ms=1795443500000)
+            self.assertEqual(res.is_limited, ex["expected"]["is_limited"])
+            self.assertEqual(res.remaining, ex["expected"].get("remaining"))
