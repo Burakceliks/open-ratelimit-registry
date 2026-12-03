@@ -16,3 +16,13 @@ class TestParserEdgeCases(unittest.TestCase):
         self.assertEqual((r1.limit, r1.remaining, r1.retry_after_ms), (r2.limit, r2.remaining, r2.retry_after_ms))
         self.assertEqual(r1.limit, 5000)
         self.assertEqual(r1.remaining, 42)
+
+    def test_retry_after_http_date_and_delta_seconds(self):
+        now_ms = 1795442400000
+        r_date = parse_rate_limit("slack", {"Retry-After": "Mon, 23 Nov 2026 14:00:30 GMT"}, status=429, now_ms=now_ms)
+        self.assertTrue(r_date.is_limited)
+        self.assertEqual(r_date.retry_after_ms, 30000)
+        r_sec = parse_rate_limit("slack", {"retry-after": "12"}, status=429, now_ms=now_ms)
+        self.assertEqual(r_sec.retry_after_ms, 12000)
+        r_bad = parse_rate_limit("slack", {"Retry-After": "not-a-date"}, status=429, now_ms=now_ms)
+        self.assertTrue(r_bad.is_limited)
