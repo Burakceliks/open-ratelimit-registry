@@ -36,3 +36,10 @@ class TestParserEdgeCases(unittest.TestCase):
             res = parse_rate_limit("ietf-ratelimit", ex["headers"], status=ex["status"], now_ms=1795443500000)
             self.assertEqual(res.is_limited, ex["expected"]["is_limited"])
             self.assertEqual(res.remaining, ex["expected"].get("remaining"))
+
+    def test_non_numeric_duration_reset_headers(self):
+        now_ms = 1795443500000
+        res = parse_rate_limit("openai", {"x-ratelimit-limit-requests": "60", "x-ratelimit-remaining-requests": "0", "x-ratelimit-reset-requests": "1m30s"}, status=429, now_ms=now_ms)
+        self.assertTrue(res.is_limited)
+        self.assertEqual(res.limit, 60)
+        self.assertEqual(res.remaining, 0)
