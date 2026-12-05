@@ -487,9 +487,20 @@ def render_providers_table(specs: list[dict]) -> str:
     ]
     for s in specs:
         buckets = s.get("buckets", [])
-        fmt = ", ".join(sorted({b["format"] for b in buckets})) if buckets else "retry-after only"
+        retry_format = s["retry"].get("retry_after_format", "seconds")
+        if buckets:
+            fmt = ", ".join(sorted({b["format"] for b in buckets}))
+        elif retry_format == "none":
+            fmt = "status-code only"
+        else:
+            fmt = "retry-after only"
         resets = sorted({b.get("reset_format", "none") for b in buckets if b.get("reset_format", "none") != "none"})
-        reset_str = ", ".join(f"`{r}`" for r in resets) if resets else "`retry-after`"
+        if resets:
+            reset_str = ", ".join(f"`{r}`" for r in resets)
+        elif retry_format == "none":
+            reset_str = "`none`"
+        else:
+            reset_str = "`retry-after`"
         strat = f"`{s['retry']['strategy']}`"
         lines.append(
             f"| {s['name']} | `{s['id']}` | `{fmt}` | {reset_str} | {strat} | [Docs]({s['source_url']}) |"
