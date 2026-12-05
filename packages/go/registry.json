@@ -1002,6 +1002,48 @@
         }
       ]
     },
+    "postmark": {
+      "id": "postmark",
+      "name": "Postmark Email API",
+      "category": "messaging",
+      "source_url": "https://postmarkapp.com/developer/api/overview",
+      "last_verified": "2026-12-05",
+      "detect_headers": [],
+      "buckets": [],
+      "retry": {
+        "status_codes": [
+          429
+        ],
+        "retry_after_format": "none",
+        "strategy": "exponential_backoff_jitter",
+        "default_backoff_ms": 5000,
+        "notes": "Postmark documents HTTP 429 for excessive request rates but does not publish request quotas or rate-limit/reset response headers in the API overview."
+      },
+      "examples": [
+        {
+          "description": "Postmark accepted request has no quota headers",
+          "status": 200,
+          "headers": {},
+          "expected": {
+            "is_limited": false,
+            "limit": null,
+            "remaining": null,
+            "retry_after_ms": null
+          }
+        },
+        {
+          "description": "Postmark 429 uses the default backoff when no retry metadata is present",
+          "status": 429,
+          "headers": {},
+          "expected": {
+            "is_limited": true,
+            "limit": null,
+            "remaining": null,
+            "retry_after_ms": 5000
+          }
+        }
+      ]
+    },
     "reddit": {
       "id": "reddit",
       "name": "Reddit Data API",

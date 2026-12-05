@@ -311,6 +311,20 @@ pub static PROVIDERS: &[ProviderSpec] = &[
         ],
     },
     ProviderSpec {
+        id: "postmark",
+        name: "Postmark Email API",
+        category: "messaging",
+        source_url: "https://postmarkapp.com/developer/api/overview",
+        detect_headers: &[],
+        buckets: &[
+        ],
+        retry: RetrySpec { status_codes: &[429], retry_after_header: "retry-after", strategy: "exponential_backoff_jitter", default_backoff_ms: 5000 },
+        examples: &[
+            ExampleSpec { description: "Postmark accepted request has no quota headers", status: 200, headers: &[], expected_is_limited: false, expected_limit: None, expected_remaining: None, expected_retry_after_ms: None },
+            ExampleSpec { description: "Postmark 429 uses the default backoff when no retry metadata is present", status: 429, headers: &[], expected_is_limited: true, expected_limit: None, expected_remaining: None, expected_retry_after_ms: Some(5000) },
+        ],
+    },
+    ProviderSpec {
         id: "reddit",
         name: "Reddit Data API",
         category: "messaging",
