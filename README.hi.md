@@ -31,7 +31,7 @@ res = parse_rate_limit("anthropic", headers, status=429)
 सभी **30 API प्रदाताओं** की लाइव तालिका और **12 भाषा SDKs** के विवरण के लिए मुख्य [README.md](README.md) देखें।
 
 <!-- PROVIDERS:START -->
-Currently tracking **30 API providers**:
+Currently tracking **31 API providers**:
 
 | Provider | ID | Format | Reset Format | Retry Strategy | Docs |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -53,6 +53,7 @@ Currently tracking **30 API providers**:
 | Notion API | `notion` | `retry-after only` | `retry-after` | `honor_retry_after` | [Docs](https://developers.notion.com/reference/request-limits) |
 | OpenAI API | `openai` | `triplet` | `duration_string` | `wait_until_reset` | [Docs](https://platform.openai.com/docs/guides/rate-limits) |
 | PayPal REST API | `paypal` | `retry-after only` | `retry-after` | `honor_retry_after` | [Docs](https://developer.paypal.com/api/rate-limiting/) |
+| Postmark Email API | `postmark` | `retry-after only` | `retry-after` | `exponential_backoff_jitter` | [Docs](https://postmarkapp.com/developer/api/overview) |
 | Reddit Data API | `reddit` | `triplet` | `delta_seconds` | `wait_until_reset` | [Docs](https://support.reddithelp.com/hc/en-us/articles/16160319875092-Reddit-Data-API-Wiki) |
 | Resend Email API | `resend` | `triplet` | `delta_seconds` | `honor_retry_after` | [Docs](https://resend.com/docs/api-reference/rate-limit) |
 | Sentry Ingest & REST API | `sentry` | `retry-after only` | `retry-after` | `honor_retry_after` | [Docs](https://docs.sentry.io/concepts/otlp/forwarding/pipelines/sentry-exporter/) |
