@@ -41,7 +41,7 @@ jobs:
         run: python3 -m unittest discover -s packages/python/tests -v
 
       - name: Test JavaScript / TypeScript SDK
-        run: node --test packages/js/test/parser.test.mjs
+        run: node --test packages/js/test/parser.test.mjs packages/js/test/package-smoke.test.mjs
 
       - name: Test Go SDK
         working-directory: packages/go
