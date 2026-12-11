@@ -3,7 +3,8 @@
   "version": "3.0.0",
   "description": "Machine-readable registry, proactive tracker, CLI, and zero-dependency parser for HTTP API rate-limit headers",
   "type": "module",
-  "main": "./src/index.mjs",
+  "main": "./src/index.cjs",
+  "module": "./src/index.mjs",
   "types": "./src/index.d.ts",
   "bin": {
     "open-ratelimit": "bin/cli.mjs"
@@ -11,11 +12,12 @@
   "exports": {
     ".": {
       "types": "./src/index.d.ts",
-      "import": "./src/index.mjs"
+      "import": "./src/index.mjs",
+      "require": "./src/index.cjs"
     }
   },
   "scripts": {
-    "test": "node --test test/parser.test.mjs"
+    "test": "node --test test/parser.test.mjs test/package-smoke.test.mjs"
   },
   "keywords": [
     "ratelimit",
@@ -31,5 +33,6 @@
     "type": "git",
     "url": "git+https://github.com/Burakceliks/open-ratelimit-registry.git"
   },
-  "license": "MIT"
+  "license": "MIT",
+  "engines": { "node": ">=20.19.0" }
 }
