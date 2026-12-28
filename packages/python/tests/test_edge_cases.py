@@ -7,6 +7,45 @@ from open_ratelimit_registry import parse_rate_limit
 
 
 class TestParserEdgeCases(unittest.TestCase):
+    def test_missing_and_unrelated_headers(self):
+        for provider in (None, "github"):
+            for headers in ({}, {"Content-Type": "application/json"}):
+                with self.subTest(provider=provider, headers=headers):
+                    res = parse_rate_limit(provider, headers, status=200, now_ms=1795443500000)
+                    self.assertEqual(res.provider, provider)
+                    self.assertFalse(res.is_limited)
+                    self.assertEqual(res.buckets, {})
+                    self.assertIsNone(res.limit)
+                    self.assertIsNone(res.remaining)
+                    self.assertIsNone(res.reset_after_ms)
+                    self.assertIsNone(res.reset_at)
+                    self.assertIsNone(res.retry_after_ms)
+
+    def test_malformed_numeric_headers(self):
+        for value in ("not-a-number", "NaN", "Infinity", "-Infinity"):
+            with self.subTest(value=value):
+                res = parse_rate_limit("github", {
+                    "x-ratelimit-limit": value,
+                    "x-ratelimit-remaining": value,
+                    "x-ratelimit-reset": value,
+                }, status=200, now_ms=1795443500000)
+                self.assertFalse(res.is_limited)
+                self.assertEqual(res.buckets, {})
+                self.assertIsNone(res.limit)
+                self.assertIsNone(res.remaining)
+                self.assertIsNone(res.reset_after_ms)
+                self.assertIsNone(res.reset_at)
+                self.assertIsNone(res.retry_after_ms)
+
+    def test_malformed_retry_after_header(self):
+        for value in ("not-a-number", "NaN", "Infinity", "-Infinity"):
+            with self.subTest(value=value):
+                # A malformed retry value should not hide a real 429 or throw.
+                limited = parse_rate_limit("github", {"retry-after": value},
+                                           status=429, now_ms=1795443500000)
+                self.assertTrue(limited.is_limited)
+                self.assertEqual(limited.retry_after_ms, 60000)
+
     def test_case_insensitive_header_lookup(self):
         now_ms = 1795443500000
         mixed = {"X-RateLimit-Limit": "5000", "x-RATELIMIT-Remaining": "42", "X-RATELIMIT-RESET": "1795443560"}

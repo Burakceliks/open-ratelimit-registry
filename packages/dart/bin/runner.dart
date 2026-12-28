@@ -39,6 +39,35 @@ void _runTests() {
     }
   }
 
+  // Missing, unrelated and malformed headers must not invent a limit.
+  void assertEmpty(RateLimitResult res, String label) {
+    _assertEq(res.isLimited, false, '$label isLimited');
+    _assertEq(res.buckets.isEmpty, true, '$label buckets');
+    _assertEq(res.limit, null, '$label limit');
+    _assertEq(res.remaining, null, '$label remaining');
+    _assertEq(res.resetAfterMs, null, '$label resetAfterMs');
+    _assertEq(res.resetAt, null, '$label resetAt');
+    _assertEq(res.retryAfterMs, null, '$label retryAfterMs');
+  }
+
+  for (final provider in [null, 'github']) {
+    for (final headers in [<String, Object?>{}, {'Content-Type': 'application/json'}]) {
+      final res = parseRateLimit(provider, headers, status: 200, nowMs: nowMs);
+      _assertEq(res.provider, provider, 'Missing/unrelated headers provider');
+      assertEmpty(res, 'Missing/unrelated headers');
+    }
+  }
+  for (final value in ['not-a-number', 'NaN', 'Infinity', '-Infinity']) {
+    assertEmpty(parseRateLimit('github', {
+      'x-ratelimit-limit': value,
+      'x-ratelimit-remaining': value,
+      'x-ratelimit-reset': value,
+    }, status: 200, nowMs: nowMs), 'Malformed numeric headers: $value');
+    final limited = parseRateLimit('github', {'retry-after': value}, status: 429, nowMs: nowMs);
+    _assertEq(limited.isLimited, true, 'Malformed Retry-After isLimited');
+    _assertEq(limited.retryAfterMs, 60000, 'Malformed Retry-After fallback');
+  }
+
   // RFC 9110 HTTP-date Retry-After: 2026-11-23T14:00:10Z = 1795442410000
   final httpDateRes = parseRateLimit(
     'slack',
