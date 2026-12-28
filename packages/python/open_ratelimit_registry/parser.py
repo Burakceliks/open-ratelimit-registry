@@ -62,7 +62,7 @@ def _parse_int(value: str | None) -> int | None:
         return None
     try:
         return int(float(value))
-    except ValueError:
+    except (ValueError, OverflowError):
         return None
 
 
@@ -90,7 +90,7 @@ def _parse_retry_after_ms(raw: str | None, now_ms: int) -> int | None:
         return None
     try:
         return max(0, int(round(float(raw) * 1000)))
-    except ValueError:
+    except (ValueError, OverflowError):
         pass
     try:
         dt = email.utils.parsedate_to_datetime(raw)

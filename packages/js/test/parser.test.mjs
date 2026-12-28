@@ -31,6 +31,36 @@ test("validates every example across all 25 registered providers", () => {
   }
 });
 
+test("missing, unrelated and malformed headers leave rate-limit values empty", () => {
+  const nowMs = 1795443500000;
+  function assertEmpty(res) {
+    assert.equal(res.isLimited, false);
+    assert.deepEqual(res.buckets, {});
+    assert.equal(res.limit, null);
+    assert.equal(res.remaining, null);
+    assert.equal(res.resetAfterMs, null);
+    assert.equal(res.resetAt, null);
+    assert.equal(res.retryAfterMs, null);
+  }
+  for (const provider of [null, "github"]) {
+    for (const headers of [{}, { "Content-Type": "application/json" }]) {
+      const res = parseRateLimit(provider, headers, 200, nowMs);
+      assert.equal(res.provider, provider);
+      assertEmpty(res);
+    }
+  }
+  for (const value of ["not-a-number", "NaN", "Infinity", "-Infinity"]) {
+    assertEmpty(parseRateLimit("github", {
+      "x-ratelimit-limit": value,
+      "x-ratelimit-remaining": value,
+      "x-ratelimit-reset": value,
+    }, 200, nowMs));
+    const limited = parseRateLimit("github", { "retry-after": value }, 429, nowMs);
+    assert.equal(limited.isLimited, true);
+    assert.equal(limited.retryAfterMs, 60000);
+  }
+});
+
 test("parses RFC 9110 HTTP-date Retry-After headers", () => {
   const nowMs = Date.parse("2026-11-23T14:00:00Z");
   const res = parseRateLimit("slack", { "Retry-After": "Mon, 23 Nov 2026 14:00:10 GMT" }, 429, nowMs);
